@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ChemFactory — Caccia alle Molecole</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d; --surface: #161616; --surface2: #1e1e1e; --border: #2a2a2a;
+    --accent: #c8f563; --accent2: #f5a623; --accent3: #63d4f5;
+    --rare: #b663f5; --legendary: #f5634a;
+    --text: #e8e8e0; --text-dim: #888;
+    --font-display: 'Syne', sans-serif; --font-mono: 'Space Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-display); min-height: 100vh; overflow-x: hidden; }
+  .screen { display: none; min-height: 100vh; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* LOGIN */
+  #screen-login { align-items: center; justify-content: center; padding: 2rem; background: radial-gradient(ellipse at 30% 20%, #1a2a0a 0%, #0d0d0d 60%); position: relative; overflow: hidden; }
+  #screen-login::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 39px, #1a1a1a 40px), repeating-linear-gradient(90deg, transparent, transparent 39px, #1a1a1a 40px); opacity: 0.4; }
+  .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 2.5rem; width: 100%; max-width: 380px; position: relative; z-index: 1; }
+  .logo { font-size: 2.2rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 0.2rem; }
+  .logo span { color: var(--accent); }
+  .logo-sub { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 2.5rem; }
+  .field-label { font-family: var(--font-mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.4rem; display: block; }
+  .field-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 2px; color: var(--text); font-family: var(--font-mono); font-size: 0.9rem; padding: 0.75rem 1rem; margin-bottom: 1.2rem; outline: none; transition: border-color 0.2s; }
+  .field-input:focus { border-color: var(--accent); }
+  .avatar-upload-area { border: 2px dashed var(--border); border-radius: 2px; padding: 1.5rem; text-align: center; cursor: pointer; transition: border-color 0.2s; margin-bottom: 1.5rem; }
+  .avatar-upload-area:hover { border-color: var(--accent); }
+  .avatar-preview { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin: 0 auto 0.5rem; display: block; border: 2px solid var(--accent); }
+  .avatar-placeholder { width: 80px; height: 80px; border-radius: 50%; background: var(--surface2); margin: 0 auto 0.5rem; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+  .upload-text { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); }
+  #avatar-file-input { display: none; }
+  .btn { width: 100%; background: var(--accent); color: #0d0d0d; border: none; border-radius: 2px; font-family: var(--font-display); font-weight: 800; font-size: 1rem; letter-spacing: 1px; padding: 0.9rem; cursor: pointer; text-transform: uppercase; transition: opacity 0.2s, transform 0.1s; }
+  .btn:hover { opacity: 0.9; } .btn:active { transform: scale(0.98); }
+  .btn-secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-danger { background: var(--legendary); color: white; }
+
+  /* HEADER */
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.2rem; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .header-logo { font-size: 1.1rem; font-weight: 800; }
+  .header-logo span { color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: 0.8rem; }
+  .score-chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; font-family: var(--font-mono); font-size: 0.7rem; padding: 0.3rem 0.7rem; color: var(--accent); }
+
+  /* NAV */
+  .nav-tabs { display: flex; background: var(--surface); border-top: 1px solid var(--border); position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; }
+  .nav-tab { flex: 1; padding: 0.8rem 0.5rem; text-align: center; cursor: pointer; border-top: 2px solid transparent; transition: all 0.2s; font-size: 0.6rem; font-family: var(--font-mono); letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); }
+  .nav-tab .tab-icon { font-size: 1.4rem; display: block; margin-bottom: 0.2rem; }
+  .nav-tab.active { border-top-color: var(--accent); color: var(--accent); }
+  .main-content { flex: 1; padding: 1rem 1rem 5rem; overflow-y: auto; }
+
+  /* ZONE BANNER */
+  .zone-banner { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 1rem 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: border-color 0.2s; }
+  .zone-banner:hover { border-color: var(--accent3); }
+  .zone-label { font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.2rem; }
+  .zone-name { font-weight: 800; font-size: 1rem; color: var(--accent3); }
+
+  /* SPAWN STATUS */
+  .spawn-status { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 1.2rem; margin-bottom: 1rem; text-align: center; }
+  .spawn-status.active-spawn { border-color: var(--accent); }
+  .spawn-timer-ring { width: 80px; height: 80px; border-radius: 50%; background: conic-gradient(var(--accent3) 0deg, var(--surface2) 0deg); margin: 0 auto 0.8rem; display: flex; align-items: center; justify-content: center; position: relative; }
+  .spawn-timer-ring::before { content: ''; width: 64px; height: 64px; border-radius: 50%; background: var(--surface); position: absolute; }
+  .spawn-timer-inner { position: relative; z-index: 1; font-family: var(--font-mono); font-weight: 700; font-size: 1.1rem; }
+  .spawn-status-label { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.4rem; }
+  .spawn-status-msg { font-size: 0.9rem; font-weight: 700; }
+  .spawn-pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+  /* SPAWN CARD */
+  .spawn-card { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 1.2rem; margin-bottom: 0.8rem; animation: spawnIn 0.5s cubic-bezier(0.36,0.07,0.19,0.97) both; }
+  @keyframes spawnIn { from{transform:scale(0.8) translateY(20px);opacity:0} to{transform:scale(1) translateY(0);opacity:1} }
+  .spawn-card.rarity-common { border-color: #3a3a3a; }
+  .spawn-card.rarity-uncommon { border-color: var(--accent2); background: rgba(245,166,35,0.05); }
+  .spawn-card.rarity-rare { border-color: var(--rare); background: rgba(182,99,245,0.07); }
+  .spawn-card.rarity-legendary { border-color: var(--legendary); background: rgba(245,99,74,0.1); }
+  .spawn-card-top { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+  .spawn-mol-icon { font-size: 3rem; line-height: 1; }
+  .spawn-mol-info { flex: 1; }
+  .spawn-mol-name { font-size: 1.1rem; font-weight: 800; margin-bottom: 0.2rem; }
+  .spawn-mol-formula { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dim); }
+  .spawn-mol-rarity { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 0.3rem; }
+  .rarity-common .spawn-mol-rarity { color: var(--text-dim); }
+  .rarity-uncommon .spawn-mol-rarity { color: var(--accent2); }
+  .rarity-rare .spawn-mol-rarity { color: var(--rare); }
+  .rarity-legendary .spawn-mol-rarity { color: var(--legendary); }
+
+  /* COUNTDOWN */
+  .countdown-wrap { margin-bottom: 0.8rem; }
+  .countdown-bar-bg { background: var(--surface2); border-radius: 100px; height: 8px; overflow: hidden; }
+  .countdown-bar-fill { height: 100%; border-radius: 100px; background: var(--accent); transition: width 0.9s linear, background 0.3s; }
+  .countdown-bar-fill.warning { background: var(--accent2); }
+  .countdown-bar-fill.danger { background: var(--legendary); animation: dangerPulse 0.4s infinite alternate; }
+  @keyframes dangerPulse { from{opacity:1} to{opacity:0.4} }
+  .countdown-text { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-dim); margin-top: 0.4rem; text-align: right; }
+  .countdown-text.danger { color: var(--legendary); font-weight: 700; }
+
+  .catch-now-btn { width: 100%; background: var(--accent); color: #0d0d0d; border: none; border-radius: 2px; font-family: var(--font-display); font-weight: 800; font-size: 1rem; letter-spacing: 1px; padding: 0.9rem; cursor: pointer; text-transform: uppercase; transition: all 0.15s; }
+  .catch-now-btn:active { transform: scale(0.97); }
+  .rarity-uncommon .catch-now-btn { background: var(--accent2); }
+  .rarity-rare .catch-now-btn { background: var(--rare); color: white; }
+  .rarity-legendary .catch-now-btn { background: var(--legendary); color: white; }
+
+  /* MODALS */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; display: none; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet { background: var(--surface); border-top: 1px solid var(--border); border-radius: 8px 8px 0 0; width: 100%; max-width: 480px; max-height: 80vh; overflow-y: auto; padding: 1.5rem; animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  .modal-title { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 3px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 1rem; }
+  .zone-list-item { padding: 0.9rem 1rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 2px; margin-bottom: 0.5rem; cursor: pointer; font-weight: 600; transition: all 0.15s; display: flex; align-items: center; gap: 0.7rem; }
+  .zone-list-item:hover, .zone-list-item.selected { border-color: var(--accent3); color: var(--accent3); }
+
+  /* CATCH OVERLAY */
+  .catch-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 300; display: none; align-items: center; justify-content: center; flex-direction: column; padding: 2rem; }
+  .catch-overlay.open { display: flex; }
+  .catch-animation { font-size: 5rem; animation: catchPop 0.6s cubic-bezier(0.36,0.07,0.19,0.97) both; }
+  @keyframes catchPop { 0%{transform:scale(0) rotate(-10deg);opacity:0} 60%{transform:scale(1.3) rotate(5deg)} 100%{transform:scale(1) rotate(0);opacity:1} }
+  .catch-success-title { font-size: 2rem; font-weight: 800; color: var(--accent); margin: 1rem 0 0.5rem; animation: fadeInUp 0.4s 0.3s both; }
+  .catch-mol-name { font-family: var(--font-mono); font-size: 0.9rem; animation: fadeInUp 0.4s 0.4s both; text-align: center; }
+  .catch-mol-info { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); margin-top: 0.3rem; animation: fadeInUp 0.4s 0.5s both; text-align: center; }
+  .xp-badge { background: var(--accent); color: #0d0d0d; font-family: var(--font-mono); font-weight: 700; font-size: 0.8rem; padding: 0.3rem 0.8rem; border-radius: 100px; margin-top: 0.8rem; animation: fadeInUp 0.4s 0.6s both; }
+  @keyframes fadeInUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ESCAPED OVERLAY */
+  .escaped-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 300; display: none; align-items: center; justify-content: center; flex-direction: column; padding: 2rem; }
+  .escaped-overlay.open { display: flex; }
+  .escaped-icon { font-size: 5rem; animation: shake 0.5s both; }
+  @keyframes shake { 0%,100%{transform:rotate(0)} 20%{transform:rotate(-10deg)} 40%{transform:rotate(10deg)} 60%{transform:rotate(-8deg)} 80%{transform:rotate(8deg)} }
+  .escaped-title { font-size: 2rem; font-weight: 800; color: var(--legendary); margin: 1rem 0 0.5rem; text-align: center; animation: fadeInUp 0.4s 0.3s both; }
+  .escaped-sub { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-dim); text-align: center; line-height: 1.8; animation: fadeInUp 0.4s 0.4s both; }
+
+  /* COLLECTION */
+  .collection-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; margin-bottom: 1.2rem; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 0.8rem; text-align: center; }
+  .stat-value { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+  .stat-label { font-family: var(--font-mono); font-size: 0.55rem; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-top: 0.2rem; }
+
+  /* CATEGORY FILTER */
+  .cat-filters { display: flex; gap: 0.4rem; margin-bottom: 1rem; overflow-x: auto; padding-bottom: 0.3rem; }
+  .cat-filter { flex-shrink: 0; background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; font-family: var(--font-mono); font-size: 0.6rem; padding: 0.3rem 0.8rem; cursor: pointer; color: var(--text-dim); transition: all 0.2s; white-space: nowrap; }
+  .cat-filter.active { background: var(--accent); color: #0d0d0d; border-color: var(--accent); }
+
+  .collection-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+  .coll-item { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 0.6rem 0.4rem; text-align: center; cursor: pointer; transition: border-color 0.2s; }
+  .coll-item:hover:not(.locked) { border-color: var(--accent); }
+  .coll-item.locked { opacity: 0.18; filter: grayscale(1); cursor: default; }
+  .coll-icon { font-size: 1.5rem; margin-bottom: 0.2rem; }
+  .coll-name { font-size: 0.55rem; font-family: var(--font-mono); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .coll-item:not(.locked) .coll-name { color: var(--text); }
+
+  /* LEADERBOARD */
+  .leaderboard-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .leader-item { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 0.9rem 1rem; display: flex; align-items: center; gap: 1rem; }
+  .leader-rank { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--text-dim); width: 1.5rem; text-align: center; }
+  .leader-rank.gold{color:#ffd700} .leader-rank.silver{color:#c0c0c0} .leader-rank.bronze{color:#cd7f32}
+  .leader-avatar { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; background: var(--surface2); overflow: hidden; }
+  .leader-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .leader-info { flex: 1; }
+  .leader-name { font-weight: 700; font-size: 0.9rem; }
+  .leader-score { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-dim); }
+  .leader-score-big { font-family: var(--font-mono); font-weight: 700; font-size: 1rem; color: var(--accent); }
+  .leader-item.is-me { border-color: var(--accent); background: rgba(200,245,99,0.05); }
+
+  /* PROFILE */
+  .profile-header { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 1.5rem; text-align: center; margin-bottom: 1rem; }
+  .profile-avatar-big { width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--accent); margin: 0 auto 0.8rem; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; background: var(--surface2); overflow: hidden; }
+  .profile-avatar-big img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .profile-name { font-size: 1.4rem; font-weight: 800; }
+  .profile-xp { font-family: var(--font-mono); font-size: 0.7rem; color: var(--accent); margin-top: 0.3rem; }
+  .progress-bar-wrap { background: var(--surface2); border-radius: 100px; height: 6px; margin: 0.8rem 0 0.3rem; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 100px; transition: width 1s ease; }
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1rem; }
+  .profile-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 1rem; text-align: center; }
+  .profile-stat-val { font-size: 1.8rem; font-weight: 800; color: var(--accent2); }
+  .profile-stat-label { font-family: var(--font-mono); font-size: 0.55rem; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-top: 0.2rem; }
+
+  .section-title { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 3px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.8rem; }
+  .log-item { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.7rem; }
+  .log-text { flex: 1; color: var(--text-dim); }
+  .log-text strong { color: var(--text); }
+  .log-xp { color: var(--accent); font-weight: 700; }
+  .log-time { color: var(--text-dim); font-size: 0.6rem; }
+
+  .toast { position: fixed; bottom: 5rem; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface); border: 1px solid var(--accent); color: var(--accent); font-family: var(--font-mono); font-size: 0.75rem; padding: 0.6rem 1.2rem; border-radius: 100px; z-index: 400; opacity: 0; transition: all 0.3s; white-space: nowrap; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .max-spawn-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 2px; padding: 0.7rem 1rem; text-align: center; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); margin-bottom: 0.8rem; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="screen-login" class="screen active">
+  <div class="login-card">
+    <div class="logo">Chem<span>Factory</span></div>
+    <div class="logo-sub">Caccia alle Molecole · v3.0</div>
+    <label class="field-label">Il tuo nome</label>
+    <input class="field-input" id="login-name" type="text" placeholder="Es. Marco" maxlength="20">
+    <label class="field-label">Avatar (foto opzionale)</label>
+    <div class="avatar-upload-area" onclick="document.getElementById('avatar-file-input').click()">
+      <div class="avatar-placeholder" id="avatar-placeholder">🧪</div>
+      <img id="avatar-preview-img" class="avatar-preview" style="display:none" src="" alt="">
+      <div class="upload-text">Tocca per caricare una foto</div>
+    </div>
+    <input type="file" id="avatar-file-input" accept="image/*">
+    <button class="btn" onclick="startGame()">INIZIA A GIOCARE →</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <div class="header">
+    <div class="header-logo">Chem<span>Factory</span></div>
+    <div class="header-right">
+      <div class="score-chip" id="header-score">0 XP</div>
+      <div id="header-avatar" style="width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;background:var(--surface2)" onclick="showTab('profile')">🧪</div>
+    </div>
+  </div>
+
+  <div id="tab-hunt" class="main-content">
+    <div class="zone-banner" onclick="openZoneModal()">
+      <div><div class="zone-label">📍 Zona attuale</div><div class="zone-name" id="current-zone-display">Scegli zona...</div></div>
+      <div style="color:var(--accent3);font-size:1.2rem">›</div>
+    </div>
+    <div class="spawn-status" id="spawn-status-box">
+      <div class="spawn-timer-ring" id="spawn-ring"><div class="spawn-timer-inner" id="spawn-timer-text">—</div></div>
+      <div class="spawn-status-label" id="spawn-status-label">SELEZIONA UNA ZONA</div>
+      <div class="spawn-status-msg" id="spawn-status-msg">Scegli dove sei per iniziare la caccia</div>
+    </div>
+    <div id="active-spawns-area"></div>
+  </div>
+
+  <div id="tab-collection" class="main-content" style="display:none">
+    <div class="section-title">LA TUA COLLEZIONE</div>
+    <div class="collection-stats">
+      <div class="stat-box"><div class="stat-value" id="coll-count">0</div><div class="stat-label">Catturate</div></div>
+      <div class="stat-box"><div class="stat-value" id="coll-total">75</div><div class="stat-label">Totali</div></div>
+      <div class="stat-box"><div class="stat-value" id="coll-pct">0%</div><div class="stat-label">Completato</div></div>
+    </div>
+    <div class="cat-filters" id="cat-filters"></div>
+    <div class="collection-grid" id="collection-grid"></div>
+  </div>
+
+  <div id="tab-leaderboard" class="main-content" style="display:none">
+    <div class="section-title">CLASSIFICA</div>
+    <div class="leaderboard-list" id="leaderboard-list"></div>
+    <div style="margin-top:1rem;font-family:var(--font-mono);font-size:0.65rem;color:var(--text-dim);text-align:center">💡 Classifica locale. Per multiplayer reale serve Firebase.</div>
+  </div>
+
+  <div id="tab-profile" class="main-content" style="display:none">
+    <div class="profile-header">
+      <div class="profile-avatar-big" id="profile-avatar">🧪</div>
+      <div class="profile-name" id="profile-name">—</div>
+      <div class="profile-xp" id="profile-xp">0 XP totali</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="profile-progress" style="width:0%"></div></div>
+      <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-dim)" id="profile-level">Livello 1</div>
+    </div>
+    <div class="profile-grid">
+      <div class="profile-stat"><div class="profile-stat-val" id="prof-caught">0</div><div class="profile-stat-label">Catturate</div></div>
+      <div class="profile-stat"><div class="profile-stat-val" id="prof-xp">0</div><div class="profile-stat-label">XP totali</div></div>
+      <div class="profile-stat"><div class="profile-stat-val" id="prof-escaped">0</div><div class="profile-stat-label">Scappate</div></div>
+      <div class="profile-stat"><div class="profile-stat-val" id="prof-rare">0</div><div class="profile-stat-label">Rare/Leg.</div></div>
+    </div>
+    <div class="section-title">ULTIME ATTIVITÀ</div>
+    <div id="history-log"></div>
+    <button class="btn btn-danger" style="margin-top:1.5rem" onclick="resetGame()">RESET PROFILO</button>
+  </div>
+
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showTab('hunt')" id="nav-hunt"><span class="tab-icon">🔬</span>CACCIA</div>
+    <div class="nav-tab" onclick="showTab('collection')" id="nav-collection"><span class="tab-icon">📦</span>COLLEZIONE</div>
+    <div class="nav-tab" onclick="showTab('leaderboard')" id="nav-leaderboard"><span class="tab-icon">🏆</span>CLASSIFICA</div>
+    <div class="nav-tab" onclick="showTab('profile')" id="nav-profile"><span class="tab-icon">👤</span>PROFILO</div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="zone-modal">
+  <div class="modal-sheet">
+    <div class="modal-title">📍 SELEZIONA LA TUA ZONA</div>
+    <div id="zone-list"></div>
+    <button class="btn btn-secondary" style="margin-top:1rem" onclick="closeZoneModal()">ANNULLA</button>
+  </div>
+</div>
+
+<div class="catch-overlay" id="catch-overlay">
+  <div class="catch-animation" id="catch-icon">⚗️</div>
+  <div class="catch-success-title">CATTURATA!</div>
+  <div class="catch-mol-name" id="catch-mol-name">—</div>
+  <div class="catch-mol-info" id="catch-mol-info">—</div>
+  <div class="xp-badge" id="catch-xp-badge">+10 XP</div>
+  <button class="btn" style="max-width:220px;margin-top:2rem" onclick="closeCatchOverlay()">CONTINUA ›</button>
+</div>
+
+<div class="escaped-overlay" id="escaped-overlay">
+  <div class="escaped-icon" id="escaped-icon">💨</div>
+  <div class="escaped-title">È SCAPPATA!</div>
+  <div class="escaped-sub" id="escaped-sub">Eri troppo lento...<br>Aspetta il prossimo spawn!</div>
+  <button class="btn" style="max-width:220px;margin-top:2rem" onclick="closeEscapedOverlay()">CONTINUA ›</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ZONES = [
+  {id:'atrio',name:'Atrio',icon:'🚪'},{id:'spogliatoi',name:'Spogliatoi',icon:'🧥'},
+  {id:'mensa',name:'Mensa',icon:'🍽️'},{id:'prod_cioccolato',name:'Produzione Cioccolato',icon:'🍫'},
+  {id:'rep_cioccolato',name:'Reparto Cioccolato',icon:'🍫'},{id:'rep_canditi',name:'Reparto Canditi',icon:'🍬'},
+  {id:'caldaia',name:'Locale Caldaia',icon:'🔥'},{id:'mag_pt',name:'Magazzino Piano Terra',icon:'📦'},
+  {id:'cella_frigo',name:'Cella Frigo',icon:'❄️'},{id:'rep_banco',name:'Reparto Banco',icon:'🧁'},
+  {id:'rep_confetti',name:'Reparto Confetti',icon:'🍭'},{id:'mag_p1',name:'Magazzino 1° Piano',icon:'📦'},
+  {id:'rep_fondant',name:'Reparto Fondant',icon:'🍮'},{id:'mag_banco',name:'Magazzino Banco',icon:'📦'},
+  {id:'spogliatoio_p1',name:'Spogliatoio 1° Piano',icon:'🧥'},{id:'rep_confezioni',name:'Reparto Confezioni',icon:'🎁'},
+];
+
+// TTL per rarità (secondi): comuni 15s, uncommon 12s, rare 10s, legendary 5s
+const TTL = { common: 15, uncommon: 12, rare: 10, legendary: 5 };
+const MAX_ACTIVE_SPAWNS = 3;
+
+// Categorie
+const CATEGORIES = {
+  base: '🍬 Base',
+  aromi: '🌺 Aromi',
+  conservanti: '🛡️ Conservanti',
+  vitamine: '💊 Vitamine',
+  carboidrati: '🌾 Carboidrati',
+};
+
+const MOLECULES = [
+  // ═══ BASE (originali, 25) ═══
+  {id:'glucosio',name:'Glucosio',formula:'C₆H₁₂O₆',icon:'🍯',cat:'base',rarity:'common',xp:10,spawnEvery:60,desc:'Zucchero semplice, fonte primaria di energia cellulare.',zones:['atrio','spogliatoi','mensa','rep_banco','rep_confetti','mag_pt','mag_p1','mag_banco','spogliatoio_p1','rep_confezioni']},
+  {id:'fruttosio',name:'Fruttosio',formula:'C₆H₁₂O₆',icon:'🍎',cat:'base',rarity:'common',xp:10,spawnEvery:60,desc:'Zucchero naturale della frutta.',zones:['mensa','rep_canditi','rep_fondant','rep_banco','atrio','spogliatoi']},
+  {id:'saccarosio',name:'Saccarosio',formula:'C₁₂H₂₂O₁₁',icon:'🧂',cat:'base',rarity:'common',xp:10,spawnEvery:60,desc:'Il comune zucchero da cucina.',zones:['rep_canditi','rep_fondant','rep_confetti','rep_banco','prod_cioccolato','rep_cioccolato']},
+  {id:'acido_lattico',name:'Acido Lattico',formula:'C₃H₆O₃',icon:'🥛',cat:'base',rarity:'common',xp:10,spawnEvery:60,desc:'Prodotto dalla fermentazione, conferisce sapore acidulo.',zones:['cella_frigo','mensa','rep_banco','mag_pt','spogliatoi','atrio']},
+  {id:'acido_citrico',name:'Acido Citrico',formula:'C₆H₈O₇',icon:'🍋',cat:'base',rarity:'common',xp:10,spawnEvery:60,desc:'Acido naturale degli agrumi, conservante e aromatizzante.',zones:['cella_frigo','rep_canditi','mensa','rep_fondant','atrio']},
+  {id:'fenoli',name:'Fenoli',formula:'C₆H₅OH',icon:'🌿',cat:'base',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Composti aromatici antiossidanti. Precursori dei Polifenoli!',zones:['rep_cioccolato','prod_cioccolato','rep_confetti','rep_fondant','caldaia']},
+  {id:'tannini',name:'Tannini',formula:'C₇₆H₅₂O₄₆',icon:'🍷',cat:'base',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Creano l\'astringenza del cioccolato fondente.',zones:['rep_cioccolato','prod_cioccolato','mag_pt','mag_p1','mag_banco']},
+  {id:'caffeina',name:'Caffeina',formula:'C₈H₁₀N₄O₂',icon:'☕',cat:'base',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Alcaloide stimolante presente nel cacao.',zones:['prod_cioccolato','rep_cioccolato','mensa','caldaia']},
+  {id:'teobromina',name:'Teobromina',formula:'C₇H₈N₄O₂',icon:'🍫',cat:'base',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Principale alcaloide del cacao, effetto euforizzante.',zones:['prod_cioccolato','rep_cioccolato']},
+  {id:'acido_acetico',name:'Acido Acetico',formula:'CH₃COOH',icon:'🧪',cat:'base',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Prodotto durante la fermentazione del cacao.',zones:['caldaia','mag_pt','cella_frigo','rep_fondant']},
+  {id:'lecitina',name:'Lecitina',formula:'C₁₀H₁₈NO₈P',icon:'🫘',cat:'base',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Emulsionante naturale, fondamentale nel cioccolato.',zones:['rep_cioccolato','prod_cioccolato','rep_confetti','mag_pt']},
+  {id:'pectina',name:'Pectina',formula:'(C₆H₁₀O₇)ₙ',icon:'🍑',cat:'base',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Fibra gelificante naturale.',zones:['rep_fondant','rep_canditi','rep_banco','mag_banco']},
+  {id:'acido_tartarico',name:'Acido Tartarico',formula:'C₄H₆O₆',icon:'🍇',cat:'base',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Acido organico dell\'uva, usato come acidificante.',zones:['mag_pt','mag_p1','mag_banco','cella_frigo']},
+  {id:'polifenoli',name:'Polifenoli',formula:'C₁₅H₁₂O₃',icon:'⚗️',cat:'base',rarity:'rare',xp:50,spawnEvery:200,desc:'⬆️ Evoluzione dei Fenoli! Potenti antiossidanti.',zones:['rep_cioccolato','prod_cioccolato','rep_confetti','rep_fondant']},
+  {id:'antociani',name:'Antociani',formula:'C₁₅H₁₁O₆⁺',icon:'🫐',cat:'base',rarity:'rare',xp:50,spawnEvery:200,desc:'Pigmenti blu-rosso dei frutti. Potenti antiossidanti.',zones:['rep_canditi','rep_confetti','rep_banco','mensa']},
+  {id:'capsaicina',name:'Capsaicina',formula:'C₁₈H₂₇NO₃',icon:'🌶️',cat:'base',rarity:'rare',xp:50,spawnEvery:200,desc:'Principio attivo del peperoncino.',zones:['caldaia','rep_cioccolato','prod_cioccolato']},
+  {id:'vanillina',name:'Vanillina',formula:'C₈H₈O₃',icon:'🌸',cat:'base',rarity:'rare',xp:50,spawnEvery:200,desc:'Principale componente aromatico della vaniglia.',zones:['rep_fondant','rep_canditi','rep_banco','prod_cioccolato']},
+  {id:'betacarotene',name:'β-Carotene',formula:'C₄₀H₅₆',icon:'🥕',cat:'base',rarity:'rare',xp:50,spawnEvery:200,desc:'Precursore della vitamina A, pigmento arancione naturale.',zones:['rep_confetti','rep_canditi','mensa','rep_banco']},
+  {id:'licopene',name:'Licopene',formula:'C₄₀H₅₆',icon:'🍅',cat:'base',rarity:'rare',xp:50,spawnEvery:200,desc:'Potente antiossidante, responsabile del colore rosso.',zones:['rep_confetti','cella_frigo','mensa']},
+  {id:'quercetina',name:'Quercetina',formula:'C₁₅H₁₀O₇',icon:'🌼',cat:'base',rarity:'rare',xp:50,spawnEvery:200,desc:'Flavonoide antiossidante nei vegetali.',zones:['rep_confetti','rep_canditi','mag_p1','mag_banco']},
+  {id:'resveratrolo',name:'Resveratrolo',formula:'C₁₄H₁₂O₃',icon:'💎',cat:'base',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 💎 Antiossidante del vino rosso e cioccolato.',zones:['cella_frigo','rep_cioccolato']},
+  {id:'curcumina',name:'Curcumina',formula:'C₂₁H₂₀O₆',icon:'✨',cat:'base',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO ✨ Principio attivo della curcuma.',zones:['caldaia','rep_fondant']},
+  {id:'epicatechina',name:'Epicatechina',formula:'C₁₅H₁₄O₆',icon:'🌟',cat:'base',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🌟 Flavonoide cardioprotettivo del cacao.',zones:['prod_cioccolato','rep_cioccolato']},
+  {id:'acido_ascorbico',name:'Acido Ascorbico',formula:'C₆H₈O₆',icon:'⭐',cat:'base',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO ⭐ Vitamina C, antiossidante essenziale.',zones:['mensa','cella_frigo']},
+  {id:'mentholo',name:'Mentolo',formula:'C₁₀H₂₀O',icon:'❄️',cat:'base',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO ❄️ Principio aromatico della menta.',zones:['mag_pt','mag_p1','mag_banco']},
+
+  // ═══ AROMI E PROFUMI (25) ═══
+  {id:'limonene',name:'Limonene',formula:'C₁₀H₁₆',icon:'🍊',cat:'aromi',rarity:'common',xp:10,spawnEvery:60,desc:'Terpene responsabile dell\'aroma fresco degli agrumi.',zones:['rep_canditi','mensa','rep_banco','atrio','rep_confezioni']},
+  {id:'eugenolo',name:'Eugenolo',formula:'C₁₀H₁₂O₂',icon:'🌹',cat:'aromi',rarity:'common',xp:10,spawnEvery:60,desc:'Principale aroma del garofano, usato in pasticceria.',zones:['rep_fondant','rep_canditi','prod_cioccolato','caldaia']},
+  {id:'linalolo',name:'Linalolo',formula:'C₁₀H₁₈O',icon:'💐',cat:'aromi',rarity:'common',xp:10,spawnEvery:60,desc:'Terpene floreale presente nella lavanda e nel coriandolo.',zones:['mensa','atrio','rep_banco','spogliatoi']},
+  {id:'geraniol',name:'Geraniolo',formula:'C₁₀H₁₈O',icon:'🌺',cat:'aromi',rarity:'common',xp:10,spawnEvery:60,desc:'Aroma di rosa, usato per profumare caramelle e dolci.',zones:['rep_canditi','rep_fondant','rep_banco','mensa']},
+  {id:'cinnamaldeide',name:'Cinnamaldeide',formula:'C₉H₈O',icon:'🟫',cat:'aromi',rarity:'common',xp:10,spawnEvery:60,desc:'Principale aroma della cannella.',zones:['rep_cioccolato','prod_cioccolato','rep_fondant','rep_canditi']},
+  {id:'furfurale',name:'Furfurale',formula:'C₅H₄O₂',icon:'🌾',cat:'aromi',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Aroma di nocciola e mandorla, si forma nella cottura degli zuccheri.',zones:['caldaia','prod_cioccolato','rep_fondant','rep_banco']},
+  {id:'diacetile',name:'Diacetile',formula:'C₄H₆O₂',icon:'🧈',cat:'aromi',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Aroma burroso tipico del caramello e di alcuni formaggi.',zones:['rep_fondant','rep_banco','cella_frigo','mensa']},
+  {id:'benzaldeide',name:'Benzaldeide',formula:'C₇H₆O',icon:'🍒',cat:'aromi',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Aroma di mandorla amara e ciliegia.',zones:['rep_canditi','rep_confetti','rep_banco','mag_banco']},
+  {id:'etil_butirrato',name:'Etil Butirrato',formula:'C₆H₁₂O₂',icon:'🍍',cat:'aromi',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Aroma di ananas e frutti tropicali.',zones:['rep_canditi','mensa','rep_confezioni','mag_p1']},
+  {id:'isoamil_acetato',name:'Isoamil Acetato',formula:'C₇H₁₄O₂',icon:'🍌',cat:'aromi',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Aroma di banana, usato nelle caramelle.',zones:['rep_canditi','rep_confetti','rep_banco','rep_fondant']},
+  {id:'maltolo',name:'Maltolo',formula:'C₆H₆O₃',icon:'🍞',cat:'aromi',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Aroma di caramello e pane tostato, esaltatore di dolcezza.',zones:['caldaia','rep_fondant','rep_cioccolato','prod_cioccolato']},
+  {id:'furaneolo',name:'Furaneolo',formula:'C₆H₈O₃',icon:'🍓',cat:'aromi',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Potente aroma di fragola e caramella.',zones:['rep_canditi','rep_banco','mensa','rep_confezioni']},
+  {id:'terpineolo',name:'Terpineolo',formula:'C₁₀H₁₈O',icon:'🌲',cat:'aromi',rarity:'rare',xp:50,spawnEvery:200,desc:'Aroma di pino e lillà, presente in agrumi e tè.',zones:['atrio','mensa','rep_banco','spogliatoi']},
+  {id:'carvone',name:'Carvone',formula:'C₁₀H₁₄O',icon:'🌿',cat:'aromi',rarity:'rare',xp:50,spawnEvery:200,desc:'Aroma di menta verde o finocchio, secondo l\'enantiomero.',zones:['rep_canditi','rep_fondant','mag_pt','mag_banco']},
+  {id:'nerolidolo',name:'Nerolidolo',formula:'C₁₅H₂₆O',icon:'🌴',cat:'aromi',rarity:'rare',xp:50,spawnEvery:200,desc:'Aroma floreale-legnoso presente in molte piante aromatiche.',zones:['mag_p1','mag_banco','rep_confezioni','atrio']},
+  {id:'gamma_decalattone',name:'γ-Decalattone',formula:'C₁₀H₁₈O₂',icon:'🍑',cat:'aromi',rarity:'rare',xp:50,spawnEvery:200,desc:'Intenso aroma di pesca, molto usato nelle caramelle.',zones:['rep_canditi','rep_banco','mensa','cella_frigo']},
+  {id:'acetofenone',name:'Acetofenone',formula:'C₈H₈O',icon:'🌰',cat:'aromi',rarity:'rare',xp:50,spawnEvery:200,desc:'Aroma di mandorla e fiori bianchi.',zones:['rep_fondant','rep_cioccolato','mag_banco','caldaia']},
+  {id:'pirazina',name:'Pirazina',formula:'C₄H₄N₂',icon:'🧅',cat:'aromi',rarity:'rare',xp:50,spawnEvery:200,desc:'Aroma tostato e nocciola, fondamentale nel cacao tostato.',zones:['prod_cioccolato','caldaia','rep_cioccolato','mag_pt']},
+  {id:'estragolo',name:'Estragolo',formula:'C₁₀H₁₂O',icon:'🌿',cat:'aromi',rarity:'rare',xp:50,spawnEvery:200,desc:'Aroma di anice e basilico.',zones:['rep_canditi','mensa','atrio','rep_banco']},
+  {id:'safranale',name:'Safranale',formula:'C₁₀H₁₄O',icon:'🟡',cat:'aromi',rarity:'rare',xp:50,spawnEvery:200,desc:'Il principale aroma dello zafferano.',zones:['rep_fondant','mensa','cella_frigo','mag_p1']},
+  {id:'damascenone',name:'Damascenone',formula:'C₁₃H₁₈O',icon:'🌹',cat:'aromi',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🌹 Uno degli aromi più potenti al mondo: aroma di rosa e frutta.',zones:['rep_canditi','rep_fondant']},
+  {id:'beta_ionone',name:'β-Ionone',formula:'C₁₃H₂₀O',icon:'🟣',cat:'aromi',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🟣 Aroma di violetta, soglia olfattiva bassissima.',zones:['atrio','mensa']},
+  {id:'muscone',name:'Muscone',formula:'C₁₆H₃₀O',icon:'🦌',cat:'aromi',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🦌 Aroma muschiato naturale, rarissimo.',zones:['spogliatoi','spogliatoio_p1']},
+  {id:'sotolon',name:'Sotolon',formula:'C₆H₈O₃',icon:'🍮',cat:'aromi',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🍮 Aroma di fieno greco e sciroppo d\'acero.',zones:['rep_fondant','caldaia']},
+  {id:'furaneolo_leg',name:'2-Acetilfurano',formula:'C₆H₆O₂',icon:'🔥',cat:'aromi',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🔥 Aroma di cacao torrefatto intensissimo.',zones:['prod_cioccolato','caldaia']},
+
+  // ═══ CONSERVANTI E ADDITIVI (15) ═══
+  {id:'acido_sorbico',name:'Acido Sorbico',formula:'C₆H₈O₂',icon:'🛡️',cat:'conservanti',rarity:'common',xp:10,spawnEvery:60,desc:'Conservante naturale contro muffe e lieviti.',zones:['mag_pt','mag_p1','mag_banco','cella_frigo','rep_confezioni']},
+  {id:'acido_benzoico',name:'Acido Benzoico',formula:'C₇H₆O₂',icon:'🔵',cat:'conservanti',rarity:'common',xp:10,spawnEvery:60,desc:'Conservante antibatterico usato in molti alimenti.',zones:['mag_pt','mag_banco','rep_confezioni','cella_frigo']},
+  {id:'lecitina_soia',name:'Lecitina di Soia',formula:'C₄₂H₈₀NO₈P',icon:'🫘',cat:'conservanti',rarity:'common',xp:10,spawnEvery:60,desc:'Emulsionante E322, stabilizza le emulsioni nel cioccolato.',zones:['rep_cioccolato','prod_cioccolato','mag_pt','rep_fondant']},
+  {id:'acido_malico',name:'Acido Malico',formula:'C₄H₆O₅',icon:'🍏',cat:'conservanti',rarity:'common',xp:10,spawnEvery:60,desc:'Acidificante naturale delle mele, usato nelle caramelle.',zones:['rep_canditi','rep_banco','mensa','mag_banco']},
+  {id:'xantano',name:'Gomma Xantana',formula:'(C₃₅H₄₉O₂₉)ₙ',icon:'💧',cat:'conservanti',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Addensante E415 di origine batterica, stabilizza molte preparazioni.',zones:['rep_fondant','rep_banco','mag_pt','mag_p1']},
+  {id:'carragenina',name:'Carragenina',formula:'(C₁₂H₁₈O₉S₂)ₙ',icon:'🌊',cat:'conservanti',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Gelificante E407 estratto dalle alghe rosse.',zones:['rep_fondant','cella_frigo','mag_pt','rep_banco']},
+  {id:'acido_fumarico',name:'Acido Fumarico',formula:'C₄H₄O₄',icon:'🍬',cat:'conservanti',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Acidificante E297, conferisce sapore aspro duraturo.',zones:['rep_canditi','rep_banco','mag_banco','rep_confetti']},
+  {id:'eritorbato',name:'Eritorbato di Sodio',formula:'C₆H₇NaO₆',icon:'🧡',cat:'conservanti',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Antiossidante E316, protegge il colore degli alimenti.',zones:['cella_frigo','mag_pt','mag_p1','rep_confezioni']},
+  {id:'natamicina',name:'Natamicina',formula:'C₃₃H₄₇NO₁₃',icon:'🍄',cat:'conservanti',rarity:'rare',xp:50,spawnEvery:200,desc:'Conservante E235 naturale di origine batterica, antifungino.',zones:['cella_frigo','mag_pt','rep_confezioni']},
+  {id:'nisina',name:'Nisina',formula:'C₁₄₃H₂₃₀N₄₂O₃₇S₇',icon:'⚔️',cat:'conservanti',rarity:'rare',xp:50,spawnEvery:200,desc:'Batteriocina E234, conservante naturale prodotto da batteri lattici.',zones:['cella_frigo','mensa','mag_p1']},
+  {id:'tocoferolo',name:'Tocoferolo',formula:'C₂₉H₅₀O₂',icon:'🌻',cat:'conservanti',rarity:'rare',xp:50,spawnEvery:200,desc:'Vitamina E usata come antiossidante E306-309 negli oli e grassi.',zones:['mag_pt','mag_banco','prod_cioccolato','rep_cioccolato']},
+  {id:'propilgallato',name:'Propil Gallato',formula:'C₁₀H₁₂O₅',icon:'🧪',cat:'conservanti',rarity:'rare',xp:50,spawnEvery:200,desc:'Antiossidante E310, protegge i grassi dall\'irrancidimento.',zones:['mag_pt','mag_p1','caldaia','cella_frigo']},
+  {id:'bha',name:'BHA',formula:'C₁₁H₁₆O₂',icon:'🔶',cat:'conservanti',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🔶 Butilindrossianisolo E320: potente antiossidante sintetico.',zones:['mag_pt','mag_p1']},
+  {id:'nitriti',name:'Nitrito di Sodio',formula:'NaNO₂',icon:'🔴',cat:'conservanti',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🔴 E250, conservante che inibisce il botulino.',zones:['cella_frigo','mag_pt']},
+  {id:'annatto',name:'Annatto',formula:'C₂₄H₂₈O₄',icon:'🟠',cat:'conservanti',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🟠 Colorante naturale E160b di origine vegetale.',zones:['rep_confetti','rep_canditi']},
+
+  // ═══ VITAMINE (10) ═══
+  {id:'vitamina_b1',name:'Vitamina B1',formula:'C₁₂H₁₇ClN₄OS',icon:'🟡',cat:'vitamine',rarity:'common',xp:10,spawnEvery:60,desc:'Tiamina: essenziale per il metabolismo dei carboidrati.',zones:['mensa','atrio','spogliatoi','rep_banco']},
+  {id:'vitamina_b2',name:'Vitamina B2',formula:'C₁₇H₂₀N₄O₆',icon:'🟢',cat:'vitamine',rarity:'common',xp:10,spawnEvery:60,desc:'Riboflavina: colorante naturale giallo-verde E101.',zones:['mensa','rep_confetti','rep_canditi','spogliatoio_p1']},
+  {id:'vitamina_b3',name:'Vitamina B3',formula:'C₆H₅NO₂',icon:'🔵',cat:'vitamine',rarity:'common',xp:10,spawnEvery:60,desc:'Niacina: importante per il metabolismo energetico.',zones:['mensa','atrio','mag_pt','spogliatoi']},
+  {id:'vitamina_b6',name:'Vitamina B6',formula:'C₈H₁₁NO₃',icon:'🟤',cat:'vitamine',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Piridossina: coinvolta nel metabolismo degli aminoacidi.',zones:['mensa','cella_frigo','rep_banco','atrio']},
+  {id:'vitamina_b9',name:'Vitamina B9',formula:'C₁₉H₁₉N₇O₆',icon:'🌿',cat:'vitamine',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Acido folico: fondamentale per la sintesi del DNA.',zones:['mensa','cella_frigo','atrio','spogliatoio_p1']},
+  {id:'vitamina_b12',name:'Vitamina B12',formula:'C₆₃H₈₈CoN₁₄O₁₄P',icon:'🔮',cat:'vitamine',rarity:'rare',xp:50,spawnEvery:200,desc:'Cobalamina: l\'unica vitamina contenente un metallo (cobalto).',zones:['mensa','cella_frigo']},
+  {id:'vitamina_d',name:'Vitamina D3',formula:'C₂₇H₄₄O',icon:'☀️',cat:'vitamine',rarity:'rare',xp:50,spawnEvery:200,desc:'Colecalciferolo: regola il calcio e il sistema immunitario.',zones:['atrio','mensa','spogliatoi','spogliatoio_p1']},
+  {id:'vitamina_e',name:'Vitamina E',formula:'C₂₉H₅₀O₂',icon:'🛡️',cat:'vitamine',rarity:'rare',xp:50,spawnEvery:200,desc:'Alfa-tocoferolo: potente antiossidante liposolubile.',zones:['mensa','mag_pt','prod_cioccolato','rep_cioccolato']},
+  {id:'vitamina_k',name:'Vitamina K1',formula:'C₃₁H₄₆O₂',icon:'🩸',cat:'vitamine',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🩸 Fillochinone: fondamentale per la coagulazione del sangue.',zones:['mensa','cella_frigo']},
+  {id:'biotina',name:'Biotina',formula:'C₁₀H₁₆N₂O₃S',icon:'💅',cat:'vitamine',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 💅 Vitamina H o B7: essenziale per la sintesi degli acidi grassi.',zones:['mensa','atrio']},
+
+  // ═══ ZUCCHERI E CARBOIDRATI COMPLESSI (10) ═══
+  {id:'maltosio',name:'Maltosio',formula:'C₁₂H₂₂O₁₁',icon:'🌾',cat:'carboidrati',rarity:'common',xp:10,spawnEvery:60,desc:'Zucchero del malto, prodotto dalla digestione dell\'amido.',zones:['rep_fondant','rep_banco','caldaia','mensa']},
+  {id:'lattosio',name:'Lattosio',formula:'C₁₂H₂₂O₁₁',icon:'🥛',cat:'carboidrati',rarity:'common',xp:10,spawnEvery:60,desc:'Zucchero del latte, presente in molti prodotti caseari.',zones:['cella_frigo','mensa','rep_banco','rep_fondant']},
+  {id:'amido',name:'Amido',formula:'(C₆H₁₀O₅)ₙ',icon:'🥔',cat:'carboidrati',rarity:'common',xp:10,spawnEvery:60,desc:'Polisaccaride di riserva delle piante, base di molti addensanti.',zones:['rep_fondant','mag_pt','caldaia','rep_banco']},
+  {id:'cellulosa',name:'Cellulosa',formula:'(C₆H₁₀O₅)ₙ',icon:'📄',cat:'carboidrati',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Polisaccaride strutturale delle piante, fibra alimentare insolubile.',zones:['mag_pt','mag_p1','mag_banco','rep_confezioni']},
+  {id:'sorbitolo',name:'Sorbitolo',formula:'C₆H₁₄O₆',icon:'🍬',cat:'carboidrati',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Poliolo dolcificante E420, metà della dolcezza del saccarosio.',zones:['rep_fondant','rep_canditi','rep_banco','mag_banco']},
+  {id:'xilitolo',name:'Xilitolo',formula:'C₅H₁₂O₅',icon:'🌳',cat:'carboidrati',rarity:'uncommon',xp:20,spawnEvery:120,desc:'Dolcificante E967 naturale della betulla, utile contro le carie.',zones:['rep_confetti','rep_canditi','mag_p1','rep_banco']},
+  {id:'inulina',name:'Inulina',formula:'(C₆H₁₀O₅)ₙ',icon:'🌱',cat:'carboidrati',rarity:'rare',xp:50,spawnEvery:200,desc:'Fibra prebiotica della cicoria, sostituisce parte dei grassi.',zones:['rep_fondant','rep_banco','mag_pt','mensa']},
+  {id:'trelosio',name:'Trealosio',formula:'C₁₂H₂₂O₁₁',icon:'🦟',cat:'carboidrati',rarity:'rare',xp:50,spawnEvery:200,desc:'Zucchero naturale che protegge le cellule dal disseccamento.',zones:['rep_cioccolato','cella_frigo','mag_p1','rep_confezioni']},
+  {id:'ciclodestrina',name:'β-Ciclodestrina',formula:'(C₆H₁₀O₅)₇',icon:'⭕',cat:'carboidrati',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO ⭕ Molecola ad anello che incapsula aromi e principi attivi.',zones:['prod_cioccolato','rep_fondant']},
+  {id:'chitosano',name:'Chitosano',formula:'(C₆H₁₁NO₄)ₙ',icon:'🦐',cat:'carboidrati',rarity:'legendary',xp:150,spawnEvery:400,desc:'LEGGENDARIO 🦐 Polisaccaride del guscio dei crostacei, antimicrobico naturale.',zones:['mag_pt','cella_frigo']},
+];
+
+// ── STATE ──────────────────────────────────────────────────────────────────────
+let state = {name:'',avatar:null,xp:0,caught:[],escaped:0,currentZone:null,zoneStats:{},history:[]};
+function saveState(){localStorage.setItem('cf_v3',JSON.stringify(state));}
+function loadState(){const s=localStorage.getItem('cf_v3');if(s)state=JSON.parse(s);}
+
+// ── ENGINE ────────────────────────────────────────────────────────────────────
+let molCooldowns = {};
+let activeSpawns = []; // {molId, expiresAt}
+let escapedShown = false;
+let engineInterval = null;
+let activeCatFilter = 'all';
+
+function startEngine(){
+  if(engineInterval) clearInterval(engineInterval);
+  MOLECULES.forEach(m=>{ if(!molCooldowns[m.id]) molCooldowns[m.id] = 10 + Math.floor(Math.random()*15); });
+  engineInterval = setInterval(tick, 1000);
+}
+
+function tick(){
+  if(!state.currentZone) return;
+  const now = Date.now();
+
+  // Check expirations first
+  const expired = activeSpawns.filter(s => now >= s.expiresAt);
+  if(expired.length > 0){
+    expired.forEach(s=>{
+      const mol = MOLECULES.find(m=>m.id===s.molId);
+      if(mol){ state.escaped++; addHistory('escaped',mol); saveState();
+        if(!escapedShown){ escapedShown=true;
+          document.getElementById('escaped-icon').textContent=mol.icon;
+          document.getElementById('escaped-sub').textContent=mol.name+' è scappata!\nEri troppo lento...';
+          document.getElementById('escaped-overlay').classList.add('open');
+        }
+      }
+    });
+    activeSpawns = activeSpawns.filter(s=>now<s.expiresAt);
+    renderActiveSpawns();
+  }
+
+  // Tick cooldowns — only spawn if < MAX_ACTIVE_SPAWNS
+  if(activeSpawns.length < MAX_ACTIVE_SPAWNS){
+    MOLECULES.forEach(m=>{
+      if(!m.zones.includes(state.currentZone)) return;
+      if(state.caught.includes(m.id)) return;
+      if(activeSpawns.find(s=>s.molId===m.id)) return;
+      if(activeSpawns.length >= MAX_ACTIVE_SPAWNS) return;
+      molCooldowns[m.id] = (molCooldowns[m.id]||m.spawnEvery) - 1;
+      if(molCooldowns[m.id] <= 0){
+        const weights={common:70,uncommon:40,rare:15,legendary:4};
+        if(Math.random()*100 < weights[m.rarity]){
+          const ttl = TTL[m.rarity];
+          activeSpawns.push({molId:m.id, expiresAt: Date.now()+ttl*1000});
+          showToast(m.icon+' '+m.name+' è apparsa!');
+          if(navigator.vibrate) navigator.vibrate([100,50,100]);
+          renderActiveSpawns();
+        }
+        molCooldowns[m.id] = m.spawnEvery + Math.floor(Math.random()*m.spawnEvery*0.5);
+      }
+    });
+  }
+
+  updateCountdownBars();
+  updateSpawnStatusBox();
+}
+
+function updateCountdownBars(){
+  const now = Date.now();
+  activeSpawns.forEach(s=>{
+    const mol = MOLECULES.find(m=>m.id===s.molId); if(!mol) return;
+    const ttl = TTL[mol.rarity];
+    const remaining = Math.max(0, Math.ceil((s.expiresAt-now)/1000));
+    const pct = (remaining/ttl)*100;
+    const barEl=document.getElementById('bar-'+mol.id);
+    const textEl=document.getElementById('bartext-'+mol.id);
+    if(barEl){ barEl.style.width=pct+'%'; barEl.className='countdown-bar-fill'+(pct<30?' danger':pct<55?' warning':''); }
+    if(textEl){ textEl.textContent='⏱ '+remaining+'s rimasti'; textEl.className='countdown-text'+(pct<30?' danger':''); }
+  });
+}
+
+function updateSpawnStatusBox(){
+  const box=document.getElementById('spawn-status-box');
+  const ring=document.getElementById('spawn-ring');
+  const timerText=document.getElementById('spawn-timer-text');
+  const label=document.getElementById('spawn-status-label');
+  const msg=document.getElementById('spawn-status-msg');
+  if(!state.currentZone){
+    timerText.textContent='—'; label.textContent='SELEZIONA UNA ZONA'; msg.textContent='Scegli dove sei per iniziare la caccia';
+    ring.style.background='conic-gradient(var(--text-dim) 0deg, var(--surface2) 0deg)'; box.className='spawn-status'; return;
+  }
+  if(activeSpawns.length>0){
+    timerText.textContent=activeSpawns.length;
+    label.innerHTML='<span class="spawn-pulse"></span>MOLECOLE ATTIVE';
+    msg.textContent='Catturale prima che scappino!';
+    ring.style.background='conic-gradient(var(--accent) 360deg, var(--surface2) 0deg)';
+    box.className='spawn-status active-spawn';
+  } else {
+    let minCd=Infinity;
+    MOLECULES.forEach(m=>{ if(!m.zones.includes(state.currentZone)||state.caught.includes(m.id)||activeSpawns.find(s=>s.molId===m.id)) return; const cd=molCooldowns[m.id]||m.spawnEvery; if(cd<minCd) minCd=cd; });
+    if(minCd===Infinity){ timerText.textContent='✓'; label.textContent='ZONA COMPLETATA!'; msg.textContent='Hai catturato tutto qui!'; ring.style.background='conic-gradient(var(--accent) 360deg, var(--surface2) 0deg)'; return; }
+    const pct=Math.max(0,1-minCd/120); const deg=Math.round(pct*360);
+    ring.style.background=`conic-gradient(var(--accent3) ${deg}deg, var(--surface2) ${deg}deg)`;
+    const mins=Math.floor(minCd/60), secs=minCd%60;
+    timerText.textContent=mins>0?`${mins}:${String(secs).padStart(2,'0')}`:secs+'s';
+    label.textContent='PROSSIMA APPARIZIONE'; msg.textContent='Rimani nella zona...';
+    box.className='spawn-status';
+  }
+}
+
+function renderActiveSpawns(){
+  const area=document.getElementById('active-spawns-area');
+  if(activeSpawns.length===0){ area.innerHTML=''; return; }
+  const now=Date.now();
+  area.innerHTML = activeSpawns.map(s=>{
+    const mol=MOLECULES.find(m=>m.id===s.molId); if(!mol) return '';
+    const ttl=TTL[mol.rarity];
+    const remaining=Math.max(0,Math.ceil((s.expiresAt-now)/1000));
+    const pct=(remaining/ttl)*100;
+    const barC=pct<30?' danger':pct<55?' warning':'';
+    return `<div class="spawn-card rarity-${mol.rarity}">
+      <div class="spawn-card-top">
+        <div class="spawn-mol-icon">${mol.icon}</div>
+        <div class="spawn-mol-info">
+          <div class="spawn-mol-name">${mol.name}</div>
+          <div class="spawn-mol-formula">${mol.formula}</div>
+          <div class="spawn-mol-rarity">${rarityLabel(mol.rarity)} · +${mol.xp} XP</div>
+        </div>
+      </div>
+      <div class="countdown-wrap">
+        <div class="countdown-bar-bg"><div class="countdown-bar-fill${barC}" id="bar-${mol.id}" style="width:${pct}%"></div></div>
+        <div class="countdown-text${barC}" id="bartext-${mol.id}">⏱ ${remaining}s rimasti</div>
+      </div>
+      <button class="catch-now-btn" onclick="catchMolecule('${mol.id}')">⬡ CATTURA ORA</button>
+    </div>`;
+  }).join('');
+}
+
+// ── CATCH ──────────────────────────────────────────────────────────────────────
+function catchMolecule(molId){
+  const spawn=activeSpawns.find(s=>s.molId===molId);
+  if(!spawn||Date.now()>=spawn.expiresAt){ showToast('Troppo tardi, è scappata! 💨'); activeSpawns=activeSpawns.filter(s=>s.molId!==molId); renderActiveSpawns(); return; }
+  const mol=MOLECULES.find(m=>m.id===molId); if(!mol||state.caught.includes(molId)) return;
+  state.caught.push(molId); state.xp+=mol.xp;
+  if(!state.zoneStats[state.currentZone]) state.zoneStats[state.currentZone]=0;
+  state.zoneStats[state.currentZone]++;
+  addHistory('caught',mol); saveState();
+  activeSpawns=activeSpawns.filter(s=>s.molId!==molId);
+  document.getElementById('catch-icon').textContent=mol.icon;
+  document.getElementById('catch-mol-name').textContent=mol.name+' — '+mol.formula;
+  document.getElementById('catch-mol-info').textContent=mol.desc;
+  document.getElementById('catch-xp-badge').textContent='+'+mol.xp+' XP';
+  document.getElementById('catch-overlay').classList.add('open');
+}
+function closeCatchOverlay(){ document.getElementById('catch-overlay').classList.remove('open'); renderActiveSpawns(); updateHeaderUI(); }
+function closeEscapedOverlay(){ document.getElementById('escaped-overlay').classList.remove('open'); escapedShown=false; }
+
+// ── COLLECTION ────────────────────────────────────────────────────────────────
+function renderCollection(){
+  const total=MOLECULES.length;
+  document.getElementById('coll-count').textContent=state.caught.length;
+  document.getElementById('coll-total').textContent=total;
+  document.getElementById('coll-pct').textContent=Math.round(state.caught.length/total*100)+'%';
+
+  // Category filters
+  const filtersEl=document.getElementById('cat-filters');
+  const allCats=[{id:'all',label:'🔬 Tutte'}, ...Object.entries(CATEGORIES).map(([id,label])=>({id,label}))];
+  filtersEl.innerHTML=allCats.map(c=>`<div class="cat-filter ${activeCatFilter===c.id?'active':''}" onclick="setCatFilter('${c.id}')">${c.label}</div>`).join('');
+
+  const filtered=activeCatFilter==='all'?MOLECULES:MOLECULES.filter(m=>m.cat===activeCatFilter);
+  document.getElementById('collection-grid').innerHTML=filtered.map(m=>{
+    const ok=state.caught.includes(m.id);
+    return `<div class="coll-item ${ok?'':'locked'}"><div class="coll-icon">${m.icon}</div><div class="coll-name">${ok?m.name:'???'}</div></div>`;
+  }).join('');
+}
+function setCatFilter(cat){ activeCatFilter=cat; renderCollection(); }
+
+// ── LEADERBOARD ───────────────────────────────────────────────────────────────
+function renderLeaderboard(){
+  const leaders=[
+    {name:state.name,avatar:state.avatar,xp:state.xp,caught:state.caught.length,isMe:true},
+    {name:'ChemBot Alpha',avatar:null,xp:1240,caught:22,isMe:false},
+    {name:'MoleculeHunter',avatar:null,xp:870,caught:15,isMe:false},
+    {name:'LabRat99',avatar:null,xp:430,caught:9,isMe:false},
+    {name:'SweetChemist',avatar:null,xp:210,caught:5,isMe:false},
+  ].sort((a,b)=>b.xp-a.xp);
+  const rc=['gold','silver','bronze'];
+  document.getElementById('leaderboard-list').innerHTML=leaders.map((p,i)=>`
+    <div class="leader-item ${p.isMe?'is-me':''}">
+      <div class="leader-rank ${rc[i]||''}">${i+1}</div>
+      <div class="leader-avatar">${p.avatar?`<img src="${p.avatar}">`:'🧪'}</div>
+      <div class="leader-info"><div class="leader-name">${p.name}${p.isMe?' (tu)':''}</div><div class="leader-score">${p.caught} molecole</div></div>
+      <div class="leader-score-big">${p.xp} XP</div>
+    </div>`).join('');
+}
+
+// ── PROFILE ───────────────────────────────────────────────────────────────────
+function renderProfile(){
+  document.getElementById('profile-name').textContent=state.name;
+  document.getElementById('profile-xp').textContent=state.xp+' XP totali';
+  document.getElementById('prof-caught').textContent=state.caught.length;
+  document.getElementById('prof-xp').textContent=state.xp;
+  document.getElementById('prof-escaped').textContent=state.escaped||0;
+  document.getElementById('prof-rare').textContent=state.caught.filter(id=>{const m=MOLECULES.find(m=>m.id===id);return m&&(m.rarity==='rare'||m.rarity==='legendary');}).length;
+  const level=Math.floor(state.xp/100)+1, xpIn=state.xp%100;
+  document.getElementById('profile-level').textContent='Livello '+level+' — '+xpIn+'/100 XP';
+  document.getElementById('profile-progress').style.width=xpIn+'%';
+  document.getElementById('profile-avatar').innerHTML=state.avatar?`<img src="${state.avatar}" alt="">`:'🧪';
+  const log=document.getElementById('history-log');
+  if(!state.history||!state.history.length){ log.innerHTML='<div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-dim);padding:1rem 0">Nessuna attività ancora...</div>'; return; }
+  log.innerHTML=state.history.slice(0,10).map(h=>{
+    const ago=Math.round((Date.now()-h.ts)/60000);
+    const at=ago<1?'adesso':ago<60?ago+'m fa':Math.round(ago/60)+'h fa';
+    return `<div class="log-item"><div style="font-size:1.2rem">${h.icon}</div><div class="log-text">${h.type==='caught'?'Catturata <strong>'+h.name+'</strong>':'<strong>'+h.name+'</strong> scappata'}</div>${h.type==='caught'?'<div class="log-xp">+'+h.xp+' XP</div>':''}<div class="log-time">${at}</div></div>`;
+  }).join('');
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function showTab(tab){
+  ['hunt','collection','leaderboard','profile'].forEach(t=>{ document.getElementById('tab-'+t).style.display='none'; document.getElementById('nav-'+t).classList.remove('active'); });
+  document.getElementById('tab-'+tab).style.display='flex'; document.getElementById('nav-'+tab).classList.add('active');
+  if(tab==='collection') renderCollection();
+  if(tab==='leaderboard') renderLeaderboard();
+  if(tab==='profile') renderProfile();
+  if(tab==='hunt'){ renderActiveSpawns(); updateSpawnStatusBox(); }
+}
+
+// ── ZONE ──────────────────────────────────────────────────────────────────────
+function openZoneModal(){ document.getElementById('zone-list').innerHTML=ZONES.map(z=>`<div class="zone-list-item ${state.currentZone===z.id?'selected':''}" onclick="selectZone('${z.id}')">${z.icon} ${z.name}</div>`).join(''); document.getElementById('zone-modal').classList.add('open'); }
+function closeZoneModal(){ document.getElementById('zone-modal').classList.remove('open'); }
+function selectZone(zoneId){
+  state.currentZone=zoneId; activeSpawns=[]; saveState(); closeZoneModal();
+  const zone=ZONES.find(z=>z.id===zoneId);
+  document.getElementById('current-zone-display').textContent=zone.icon+' '+zone.name;
+  MOLECULES.filter(m=>m.zones.includes(zoneId)&&!state.caught.includes(m.id)).forEach(m=>{ molCooldowns[m.id]=10+Math.floor(Math.random()*15); });
+  renderActiveSpawns(); updateSpawnStatusBox();
+}
+
+// ── UTILS ──────────────────────────────────────────────────────────────────────
+function addHistory(type,mol){ state.history.unshift({type,molId:mol.id,name:mol.name,icon:mol.icon,xp:mol.xp,ts:Date.now()}); if(state.history.length>20) state.history=state.history.slice(0,20); }
+function rarityLabel(r){ return{common:'Comune',uncommon:'Non comune',rare:'Rara',legendary:'Leggendaria'}[r]||r; }
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+function updateHeaderUI(){ document.getElementById('header-score').textContent=state.xp+' XP'; const ha=document.getElementById('header-avatar'); if(state.avatar) ha.innerHTML=`<img src="${state.avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onclick="showTab('profile')">`; }
+function resetGame(){ if(!confirm('Sei sicuro? Perderai tutti i progressi!')) return; localStorage.removeItem('cf_v3'); location.reload(); }
+
+// ── LOGIN ──────────────────────────────────────────────────────────────────────
+let avatarDataUrl=null;
+document.getElementById('avatar-file-input').addEventListener('change',function(e){
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader(); r.onload=ev=>{ avatarDataUrl=ev.target.result; document.getElementById('avatar-preview-img').src=avatarDataUrl; document.getElementById('avatar-preview-img').style.display='block'; document.getElementById('avatar-placeholder').style.display='none'; }; r.readAsDataURL(file);
+});
+function startGame(){
+  const name=document.getElementById('login-name').value.trim(); if(!name){ showToast('Inserisci il tuo nome!'); return; }
+  loadState();
+  if(!state.name||state.name!==name){ state={name,avatar:avatarDataUrl,xp:0,caught:[],escaped:0,currentZone:null,zoneStats:{},history:[]}; }
+  else{ if(avatarDataUrl) state.avatar=avatarDataUrl; }
+  saveState();
+  document.getElementById('screen-login').classList.remove('active'); document.getElementById('screen-game').classList.add('active');
+  updateHeaderUI(); startEngine(); showTab('hunt');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+loadState();
+if(state.name) document.getElementById('login-name').value=state.name;
+</script>
+</body>
+</html>
